@@ -1,75 +1,678 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Панорама 360°</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лапа &amp; Кисть — портреты питомцев</title>
+<style>
+  :root{
+    --bg:#fdf8f4;
+    --ink:#2c2118;
+    --muted:#7a6a5f;
+    --accent:#c96f4a;
+    --accent-dark:#a8542f;
+    --card:#fff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;display:block}
+  a{color:var(--accent-dark)}
+  .container{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
 
-    <!-- Подключаем Pannellum из CDN -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
-    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  /* ---------- 1. ШАПКА: логотип + меню ---------- */
+  .header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(253,248,244,.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(44,33,24,.08);
+  }
+  .header__inner{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;min-height:68px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .logo__mark{
+    width:42px;height:42px;flex:0 0 42px;border-radius:13px;
+    background:linear-gradient(135deg,#f0a37c,#c96f4a);
+    display:grid;place-items:center;font-size:20px;
+  }
+  .logo__text{display:flex;flex-direction:column;font-weight:700;font-size:17px;line-height:1.1}
+  .logo__text small{font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
 
-    <style>
-        /* Убираем отступы, чтобы панорама занимала весь экран */
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #000;
-        }
+  .nav{display:flex;gap:4px}
+  .nav a{
+    padding:10px 15px;border-radius:999px;text-decoration:none;
+    color:var(--ink);font-size:15px;transition:.2s;white-space:nowrap;
+  }
+  .nav a:hover{background:rgba(201,111,74,.12);color:var(--accent-dark)}
 
-        #panorama {
-            width: 100%;
-            height: 100%;
-        }
-    </style>
+  .burger{
+    display:none;width:44px;height:44px;flex:0 0 44px;
+    border:1px solid rgba(44,33,24,.14);border-radius:13px;
+    background:#fff;cursor:pointer;padding:0;
+    flex-direction:column;justify-content:center;gap:5px;
+  }
+  .burger span{display:block;width:20px;height:2px;margin:0 auto;background:var(--ink);transition:.25s}
+  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+  @media(max-width:760px){
+    .burger{display:flex}
+    .nav{
+      position:absolute;top:100%;left:0;right:0;
+      flex-direction:column;gap:2px;padding:8px;
+      background:#fff;border-bottom:1px solid rgba(44,33,24,.1);
+      box-shadow:0 14px 30px rgba(44,33,24,.1);
+      display:none;
+    }
+    .nav.open{display:flex}
+    .nav a{padding:14px 16px;border-radius:12px;font-size:16px}
+  }
+
+  /* ---------- Секции ---------- */
+  .section{padding:64px 0;scroll-margin-top:80px}
+  .section--alt{background:#fff8f2}
+  h2{font-size:32px;line-height:1.2;margin:0 0 24px;letter-spacing:-.01em}
+  @media(max-width:600px){ .section{padding:44px 0} h2{font-size:24px;margin-bottom:18px} }
+
+  /* ---------- Обо мне ---------- */
+  .about{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+  .about__avatar{
+    width:120px;height:120px;border-radius:50%;
+    background:linear-gradient(135deg,#f6d6a8,#e8a87c 55%,#c38d9e);
+    display:grid;place-items:center;font-size:52px;
+  }
+  .about p{margin:0 0 12px;color:var(--muted);max-width:60ch}
+  .about ul{margin:14px 0 0;padding-left:20px;color:var(--ink)}
+  .about li{margin-bottom:6px}
+  @media(max-width:600px){
+    .about{grid-template-columns:1fr;gap:18px}
+    .about__avatar{width:88px;height:88px;font-size:38px}
+  }
+
+  /* ---------- 2. КАРУСЕЛЬ ---------- */
+  .carousel{position:relative}
+  .carousel__track{
+    display:flex;gap:16px;
+    overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    padding:8px 8px 18px;
+    margin:0 -8px;
+    position:relative;
+    scrollbar-width:none;-ms-overflow-style:none;
+  }
+  .carousel__track::-webkit-scrollbar{display:none}
+
+  .slide{
+    flex:0 0 calc((100% - 32px) / 3);
+    scroll-snap-align:start;
+    background:var(--card);
+    border-radius:22px;
+    padding:12px;
+    box-shadow:0 12px 28px rgba(44,33,24,.08);
+  }
+  .slide__img{
+    height:220px;border-radius:16px;
+    display:grid;place-items:center;font-size:64px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
+  }
+  .slide__cap{padding:12px 6px 4px}
+  .slide__cap h3{margin:0;font-size:17px}
+  .slide__cap p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+  @media(max-width:900px){ .slide{flex:0 0 calc((100% - 16px) / 2)} }
+  @media(max-width:600px){
+    .slide{flex:0 0 78%}
+    .slide__img{height:190px;font-size:54px}
+  }
+
+  .carousel__btn{
+    position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+    width:44px;height:44px;border-radius:50%;border:none;
+    background:#fff;color:var(--ink);
+    box-shadow:0 6px 18px rgba(44,33,24,.16);
+    font-size:22px;line-height:1;cursor:pointer;
+    display:grid;place-items:center;transition:.2s;
+  }
+  .carousel__btn:hover{background:var(--accent);color:#fff}
+  .carousel__btn--prev{left:-10px}
+  .carousel__btn--next{right:-10px}
+  @media(max-width:600px){
+    .carousel__btn{width:38px;height:38px;font-size:18px}
+    .carousel__btn--prev{left:-4px}
+    .carousel__btn--next{right:-4px}
+  }
+
+  .dots{display:flex;justify-content:center;gap:8px;margin-top:8px}
+  .dot{
+    width:9px;height:9px;padding:0;border:none;border-radius:50%;
+    background:rgba(44,33,24,.18);cursor:pointer;transition:.2s;
+  }
+  .dot.active{background:var(--accent);width:24px;border-radius:999px}
+
+  /* ---------- 3. ФОРМА ЗАКАЗА ---------- */
+  .order-card{
+    background:var(--card);
+    border-radius:24px;
+    padding:30px;
+    box-shadow:0 18px 44px rgba(44,33,24,.09);
+    max-width:760px;
+  }
+  @media(max-width:600px){ .order-card{padding:18px;border-radius:20px} }
+
+  .field{margin-bottom:22px}
+  .field__label{display:block;font-size:14px;font-weight:600;margin-bottom:9px}
+  .input-group{display:flex;gap:10px}
+  .input-group input{
+    flex:1;min-width:0;
+    padding:14px 16px;font-size:16px;font-family:inherit;
+    border:1px solid rgba(44,33,24,.16);border-radius:14px;
+    background:#fff;color:var(--ink);
+  }
+  .input-group input:focus{
+    outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(201,111,74,.16);
+  }
+  .btn-ok{
+    flex:0 0 auto;padding:0 24px;
+    border:none;border-radius:14px;cursor:pointer;
+    background:var(--accent);color:#fff;
+    font-size:16px;font-weight:700;font-family:inherit;
+    transition:.2s;
+  }
+  .btn-ok:hover{background:var(--accent-dark)}
+
+  .hint{display:block;min-height:18px;margin-top:7px;font-size:13px}
+  .hint--ok{color:#2e7d32}
+  .hint--err{color:#c62828}
+
+  /* Цветовые гаммы */
+  .palettes{border:none;padding:0;margin:0 0 22px}
+  .palettes legend{padding:0;font-size:14px;font-weight:600;margin-bottom:10px}
+  .palettes__grid{
+    display:grid;gap:10px;
+    grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+  }
+  .palette{position:relative;cursor:pointer}
+  .palette input{position:absolute;opacity:0;pointer-events:none}
+  .palette__body{
+    display:flex;flex-direction:column;gap:10px;
+    padding:12px;border:2px solid rgba(44,33,24,.12);
+    border-radius:16px;background:#fff;transition:.2s;
+  }
+  .palette input:checked + .palette__body{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(201,111,74,.16);
+  }
+  .palette input:focus-visible + .palette__body{
+    outline:2px solid var(--accent);outline-offset:2px;
+  }
+  .swatches{display:flex;gap:6px}
+  .swatches i{flex:1;height:26px;border-radius:8px;display:block}
+  .palette__name{font-size:14px;font-weight:600}
+
+  /* Загрузка фото */
+  .upload{margin-bottom:24px}
+  .upload__drop{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;min-height:132px;padding:20px;text-align:center;
+    border:2px dashed rgba(201,111,74,.5);border-radius:18px;
+    background:rgba(201,111,74,.05);cursor:pointer;transition:.2s;
+  }
+  .upload__drop:hover{border-color:var(--accent);background:rgba(201,111,74,.1)}
+  .upload__icon{font-size:26px;line-height:1}
+  .upload__title{font-size:15px;font-weight:700;color:var(--accent-dark)}
+  .upload__sub{font-size:12.5px;color:var(--muted)}
+  .upload__preview{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .upload__preview img{
+    width:66px;height:66px;object-fit:cover;
+    border-radius:12px;border:1px solid rgba(44,33,24,.12);
+  }
+  .upload__preview span{font-size:13px;color:var(--muted);align-self:center;word-break:break-all}
+
+  .submit-btn{
+    width:100%;padding:16px;border:none;border-radius:16px;cursor:pointer;
+    background:var(--accent);color:#fff;
+    font-size:17px;font-weight:700;font-family:inherit;
+    transition:.2s;
+  }
+  .submit-btn:hover{background:var(--accent-dark)}
+  .submit-btn:disabled{opacity:.6;cursor:default}
+
+  .status{margin:14px 0 0;font-size:15px;text-align:center;min-height:22px}
+  .status--pending{color:var(--muted)}
+  .status--ok{
+    color:#1b5e20;font-weight:700;
+    background:rgba(46,125,50,.12);border-radius:14px;padding:14px;
+  }
+  .status--err{color:#c62828;font-weight:600}
+
+  /* ---------- Контакты / футер ---------- */
+  .contacts{display:grid;gap:10px;color:var(--muted)}
+  .contacts a{font-weight:600;text-decoration:none}
+  .contacts a:hover{text-decoration:underline}
+  .footer{padding:28px 0;text-align:center;font-size:13.5px;color:var(--muted);border-top:1px solid rgba(44,33,24,.08)}
+</style>
 </head>
 <body>
 
-    <!-- Контейнер для панорамы -->
-    <div id="panorama"></div>
+<!-- ===================== 1. ЛОГОТИП И МЕНЮ ===================== -->
+<header class="header">
+  <div class="container header__inner">
+    <a class="logo" href="#about">
+      <span class="logo__mark">🐾</span>
+      <span class="logo__text">
+        Лапа &amp; Кисть
+        <small>портреты питомцев</small>
+      </span>
+    </a>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Теперь используется локальный файл 1.jpg в той же папке
-            const imageUrl = '1.jpg';   // или './1.jpg'
+    <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
 
-            // Инициализация панорамы
-            const viewer = pannellum.viewer('panorama', {
-                type: 'equirectangular',           // Тип панорамы
-                panorama: imageUrl,                // Ссылка на изображение
-                autoLoad: true,                    // Автоматическая загрузка
-                showZoomCtrl: true,                // Кнопки зума
-                showFullscreenCtrl: true,          // Кнопка полноэкранного режима
-                compass: true,                     // Показывать компас
-                hotSpotDebug: false,
-                draggable: true,
-                mouseZoom: true,
-                keyboardZoom: true,
-                friction: 0.95,
-                yaw: 0,                            // Начальный угол обзора (горизонталь)
-                pitch: 0,                          // Начальный угол обзора (вертикаль)
-                hfov: 100,                         // Начальное поле зрения (в градусах)
-                minHfov: 30,
-                maxHfov: 120,
-                minPitch: -90,
-                maxPitch: 90,
-            });
+    <nav class="nav" id="nav">
+      <a href="#about">Обо мне</a>
+      <a href="#works">Работы</a>
+      <a href="#order">Заказать</a>
+      <a href="#contacts">Контакты</a>
+    </nav>
+  </div>
+</header>
 
-            // Обработчик ошибки загрузки изображения
-            viewer.on('error', function(err) {
-                console.error('Ошибка загрузки панорамы:', err);
-                alert('Не удалось загрузить панорамное изображение. Убедитесь, что файл 1.jpg лежит рядом с HTML-страницей.');
-            });
+<main>
+  <!-- ===================== ОБО МНЕ ===================== -->
+  <section class="section" id="about">
+    <div class="container">
+      <h2>Обо мне</h2>
+      <div class="about">
+        <div class="about__avatar">🎨</div>
+        <div class="about__text">
+          <p>Привет! Меня зовут Али, и я рисую портреты питомцев по фотографиям —
+             акрилом на холсте и в цифре.</p>
+          <p>Каждая работа — это история вашего друга: характер, взгляд, любимая
+             поза. Вы выбираете цветовую гамму, я подбираю настроение.</p>
+          <ul>
+            <li>Ручная работа, срок от 3 дней</li>
+            <li>Форматы от 20×30 до 60×90 см</li>
+            <li>Цифровая версия — файл в высоком разрешении</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
 
-            // Обработчик успешной загрузки
-            viewer.on('load', function() {
-                console.log('Панорама успешно загружена!');
-            });
+  <!-- ===================== 2. ГАЛЕРЕЯ РАБОТ (КАРУСЕЛЬ) ===================== -->
+  <section class="section section--alt" id="works">
+    <div class="container">
+      <h2>Работы</h2>
+
+      <div class="carousel">
+        <button class="carousel__btn carousel__btn--prev" id="prevBtn" aria-label="Предыдущая работа">‹</button>
+
+        <div class="carousel__track" id="track">
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#f6d6a8,#e8a87c 55%,#c38d9e)">🐈</div>
+            <div class="slide__cap"><h3>Мурзик</h3><p>Тёплая гамма · 40×50 см</p></div>
+          </article>
+
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#a8dadc,#457b9d 55%,#1d3557)">🐕</div>
+            <div class="slide__cap"><h3>Бублик</h3><p>Холодная гамма · 30×40 см</p></div>
+          </article>
+
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#ffe5ec,#ffb3c6 55%,#fb6f92)">🐇</div>
+            <div class="slide__cap"><h3>Тося</h3><p>Пастель · 20×30 см</p></div>
+          </article>
+
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#ededed,#b0b0b0 55%,#4a4a4a)">🐩</div>
+            <div class="slide__cap"><h3>Рекс</h3><p>Графит · 50×70 см</p></div>
+          </article>
+
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#f7d9c4,#d98e73 55%,#8c4a3b)">🐈‍⬛</div>
+            <div class="slide__cap"><h3>Мия</h3><p>Тёплая гамма · 40×50 см</p></div>
+          </article>
+
+          <article class="slide">
+            <div class="slide__img" style="background:linear-gradient(140deg,#cfe8f0,#7fb6c9 55%,#2f5d73)">🐕‍🦺</div>
+            <div class="slide__cap"><h3>Джек</h3><p>Холодная гамма · 30×40 см</p></div>
+          </article>
+        </div>
+
+        <button class="carousel__btn carousel__btn--next" id="nextBtn" aria-label="Следующая работа">›</button>
+      </div>
+
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. ФОРМА ЗАКАЗА ===================== -->
+  <section class="section" id="order">
+    <div class="container">
+      <h2>Заказать портрет</h2>
+
+      <form class="order-card" id="orderForm" novalidate>
+        <!-- Строка «Название» с кнопкой «ОК» -->
+        <div class="field">
+          <label class="field__label" for="orderName">Название заказа</label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="orderName"
+              name="Название заказа"
+              placeholder="Например: «Портрет Мурзика»"
+              autocomplete="off"
+            >
+            <button type="button" class="btn-ok" id="okBtn">ОК</button>
+          </div>
+          <span class="hint" id="nameHint" role="status" aria-live="polite"></span>
+        </div>
+
+        <!-- 4 набора цветовой гаммы -->
+        <fieldset class="palettes">
+          <legend>Цветовая гамма</legend>
+          <div class="palettes__grid">
+            <label class="palette">
+              <input type="radio" name="Цветовая гамма" value="Тёплая" checked>
+              <span class="palette__body">
+                <span class="swatches">
+                  <i style="background:#f6d6a8"></i>
+                  <i style="background:#e8a87c"></i>
+                  <i style="background:#c38d9e"></i>
+                </span>
+                <span class="palette__name">Тёплая</span>
+              </span>
+            </label>
+
+            <label class="palette">
+              <input type="radio" name="Цветовая гамма" value="Холодная">
+              <span class="palette__body">
+                <span class="swatches">
+                  <i style="background:#a8dadc"></i>
+                  <i style="background:#457b9d"></i>
+                  <i style="background:#1d3557"></i>
+                </span>
+                <span class="palette__name">Холодная</span>
+              </span>
+            </label>
+
+            <label class="palette">
+              <input type="radio" name="Цветовая гамма" value="Пастель">
+              <span class="palette__body">
+                <span class="swatches">
+                  <i style="background:#ffe5ec"></i>
+                  <i style="background:#ffb3c6"></i>
+                  <i style="background:#fb6f92"></i>
+                </span>
+                <span class="palette__name">Пастель</span>
+              </span>
+            </label>
+
+            <label class="palette">
+              <input type="radio" name="Цветовая гамма" value="Графит">
+              <span class="palette__body">
+                <span class="swatches">
+                  <i style="background:#ededed"></i>
+                  <i style="background:#b0b0b0"></i>
+                  <i style="background:#4a4a4a"></i>
+                </span>
+                <span class="palette__name">Графит</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Загрузка фото питомца -->
+        <div class="upload">
+          <label class="upload__drop" for="photo">
+            <span class="upload__icon">📷</span>
+            <span class="upload__title">Загрузите здесь фото питомца</span>
+            <span class="upload__sub">JPG или PNG, до 10 МБ</span>
+          </label>
+          <input type="file" id="photo" name="Фото питомца" accept="image/*" hidden>
+          <div class="upload__preview" id="preview"></div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">Отправить</button>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== КОНТАКТЫ ===================== -->
+  <section class="section section--alt" id="contacts">
+    <div class="container">
+      <h2>Контакты</h2>
+      <div class="contacts">
+        <div>Почта: <a href="mailto:ramali@yandex.ru">ramali@yandex.ru</a></div>
+        <div>Telegram: <a href="#">@lapa_i_kist</a></div>
+        <div>Ответ в течение одного дня, пн–сб.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  © <span id="year"></span> Лапа &amp; Кисть · портреты питомцев
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ---------------- Мобильное меню + плавный переход по якорям ---------------- */
+  var burger = document.getElementById('burger');
+  var nav = document.getElementById('nav');
+  var header = document.querySelector('.header');
+
+  function closeMenu() {
+    nav.classList.remove('open');
+    burger.setAttribute('aria-expanded', 'false');
+  }
+
+  burger.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  /* Плавный скролл к якорю с учётом высоты шапки */
+  nav.addEventListener('click', function (e) {
+    var link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+
+    var id = link.getAttribute('href').slice(1);
+    var target = document.getElementById(id);
+    if (!target) return;
+
+    e.preventDefault();
+    closeMenu();
+
+    var offset = header ? header.offsetHeight : 0;
+    var top = target.getBoundingClientRect().top + window.pageYOffset - offset - 8;
+
+    window.scrollTo({ top: top, behavior: 'smooth' });
+
+    // Обновляем адресную строку без прыжка
+    if (history.pushState) {
+      history.pushState(null, '', '#' + id);
+    }
+  });
+
+  /* Если пользователь открыл страницу сразу с якорем — тоже учесть шапку */
+  window.addEventListener('load', function () {
+    if (location.hash) {
+      var el = document.getElementById(location.hash.slice(1));
+      if (el) {
+        var offset = header ? header.offsetHeight : 0;
+        window.scrollTo({
+          top: el.getBoundingClientRect().top + window.pageYOffset - offset - 8,
+          behavior: 'auto'
         });
-    </script>
+      }
+    }
+  });
 
+  /* ---------------- Карусель ---------------- */
+  var track = document.getElementById('track');
+  var slides = Array.prototype.slice.call(track.children);
+  var dotsWrap = document.getElementById('dots');
+  var dots = [];
+
+  function step() {
+    var styles = window.getComputedStyle(track);
+    var gap = parseFloat(styles.columnGap || styles.gap) || 0;
+    return slides[0].getBoundingClientRect().width + gap;
+  }
+
+  function goTo(i) {
+    track.scrollTo({ left: i * step(), behavior: 'smooth' });
+  }
+
+  // точки-индикаторы
+  slides.forEach(function (slide, i) {
+    var dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Работа ' + (i + 1));
+    dot.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(dot);
+    dots.push(dot);
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', function () {
+    track.scrollBy({ left: -step(), behavior: 'smooth' });
+  });
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    track.scrollBy({ left: step(), behavior: 'smooth' });
+  });
+
+  var rafId = null;
+  track.addEventListener('scroll', function () {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = null;
+      var idx = Math.round(track.scrollLeft / step());
+      idx = Math.max(0, Math.min(slides.length - 1, idx));
+      dots.forEach(function (d, i) { d.classList.toggle('active', i === idx); });
+    });
+  }, { passive: true });
+
+  /* ---------------- Форма заказа ---------------- */
+  var form = document.getElementById('orderForm');
+  var nameInput = document.getElementById('orderName');
+  var okBtn = document.getElementById('okBtn');
+  var nameHint = document.getElementById('nameHint');
+  var photoInput = document.getElementById('photo');
+  var preview = document.getElementById('preview');
+  var statusEl = document.getElementById('status');
+  var submitBtn = document.getElementById('submitBtn');
+  var previewUrl = null;
+
+  // Кнопка «ОК» — подтверждение названия
+  okBtn.addEventListener('click', function () {
+    var value = nameInput.value.trim();
+    if (!value) {
+      nameHint.textContent = 'Введите название заказа';
+      nameHint.className = 'hint hint--err';
+      nameInput.focus();
+      return;
+    }
+    nameHint.textContent = 'Название принято: ' + value;
+    nameHint.className = 'hint hint--ok';
+  });
+
+  // Превью загруженного фото
+  photoInput.addEventListener('change', function () {
+    preview.innerHTML = '';
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+
+    var file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+
+    previewUrl = URL.createObjectURL(file);
+    var img = document.createElement('img');
+    img.src = previewUrl;
+    img.alt = 'Фото питомца: ' + file.name;
+
+    var caption = document.createElement('span');
+    caption.textContent = file.name;
+
+    preview.appendChild(img);
+    preview.appendChild(caption);
+  });
+
+  // Отправка
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    var name = nameInput.value.trim();
+    if (!name) {
+      nameHint.textContent = 'Введите название заказа';
+      nameHint.className = 'hint hint--err';
+      nameInput.focus();
+      return;
+    }
+
+    var data = new FormData(form);
+    data.append('_subject', 'Новый заказ с сайта: ' + name);
+    data.append('_template', 'table');
+    data.append('_captcha', 'false');
+
+    statusEl.textContent = 'Отправляем…';
+    statusEl.className = 'status status--pending';
+    submitBtn.disabled = true;
+
+    fetch('https://formsubmit.co/ajax/ramali@yandex.ru', {
+      method: 'POST',
+      body: data,
+      headers: { 'Accept': 'application/json' }
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; })
+          .then(function (json) { return { ok: res.ok, json: json }; });
+      })
+      .then(function (result) {
+        var success = result.json && (result.json.success === true || result.json.success === 'true');
+        if (result.ok && success) {
+          statusEl.textContent = 'Заказ отправлен';
+          statusEl.className = 'status status--ok';
+          form.reset();
+          preview.innerHTML = '';
+          if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+          nameHint.textContent = '';
+          nameHint.className = 'hint';
+        } else {
+          throw new Error((result.json && result.json.message) || 'Ошибка отправки');
+        }
+      })
+      .catch(function () {
+        statusEl.innerHTML = 'Не удалось отправить заказ. Попробуйте ещё раз ' +
+          'или напишите на <a href="mailto:ramali@yandex.ru">ramali@yandex.ru</a>.';
+        statusEl.className = 'status status--err';
+      })
+      .then(function () {
+        submitBtn.disabled = false;
+      });
+  });
+})();
+</script>
 </body>
 </html>
