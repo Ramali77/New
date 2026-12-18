@@ -393,6 +393,36 @@
           <span class="hint" id="nameHint" role="status" aria-live="polite"></span>
         </div>
 
+        <!-- Email заказчика (обязательное) -->
+        <div class="field">
+          <label class="field__label" for="clientEmail">Ваш email для связи</label>
+          <div class="input-group">
+            <input
+              type="email"
+              id="clientEmail"
+              name="Email заказчика"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            >
+          </div>
+          <span class="hint" id="emailHint" role="status" aria-live="polite"></span>
+        </div>
+
+        <!-- Телефон / Telegram -->
+        <div class="field">
+          <label class="field__label" for="clientPhone">Телефон или Telegram</label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="clientPhone"
+              name="Телефон или Telegram"
+              placeholder="+7 999 000-00-00 или @username"
+              autocomplete="tel"
+            >
+          </div>
+        </div>
+
         <!-- 4 набора цветовой гаммы -->
         <fieldset class="palettes">
           <legend>Цветовая гамма</legend>
@@ -590,6 +620,8 @@
   var nameInput = document.getElementById('orderName');
   var okBtn = document.getElementById('okBtn');
   var nameHint = document.getElementById('nameHint');
+  var emailInput = document.getElementById('clientEmail');
+  var emailHint = document.getElementById('emailHint');
   var photoInput = document.getElementById('photo');
   var preview = document.getElementById('preview');
   var statusEl = document.getElementById('status');
@@ -641,7 +673,28 @@
       return;
     }
 
+    // Валидация email
+    var email = emailInput.value.trim();
+    var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRe.test(email)) {
+      emailHint.textContent = 'Укажите корректный email для связи';
+      emailHint.className = 'hint hint--err';
+      emailInput.focus();
+      return;
+    }
+    emailHint.textContent = '';
+    emailHint.className = 'hint';
+
     var data = new FormData(form);
+
+    // FormSubmit AJAX не поддерживает вложения — убираем файл из запроса,
+    // но передаём имя файла текстом, чтобы вы знали, что клиент его приложил.
+    var file = photoInput.files && photoInput.files[0];
+    if (file) {
+      data.delete('Фото питомца');
+      data.append('Фото (имя файла)', file.name);
+    }
+
     data.append('_subject', 'Новый заказ с сайта: ' + name);
     data.append('_template', 'table');
     data.append('_captcha', 'false');
@@ -669,6 +722,8 @@
           if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
           nameHint.textContent = '';
           nameHint.className = 'hint';
+          emailHint.textContent = '';
+          emailHint.className = 'hint';
         } else {
           throw new Error((result.json && result.json.message) || 'Ошибка отправки');
         }
